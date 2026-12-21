@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>عجلة الحظ - أوضاع سحب متعددة</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap">
+<style>
+/* المتغيرات اللونية ودعم الوضع الداكن */
+:root {
+  --bg: linear-gradient(135deg, #f8fafc 0%, #e0e7ff 50%, #fae8ff 100%);
+  --ink: #1e293b;
+  --mut: #64748b;
+  --glass: rgba(255, 255, 255, .72);
+  --gb: rgba(255, 255, 255, .9);
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: radial-gradient(circle at 30% 20%, #1e1b4b 0%, #0f172a 55%, #020617 100%);
+    --ink: #f8fafc;
+    --mut: #a5b4fc;
+    --glass: rgba(15, 23, 42, .72);
+    --gb: rgba(129, 140, 248, .25);
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: radial-gradient(circle at 30% 20%, #1e1b4b 0%, #0f172a 55%, #020617 100%);
+  --ink: #f8fafc;
+  --mut: #a5b4fc;
+  --glass: rgba(15, 23, 42, .72);
+  --gb: rgba(129, 140, 248, .25);
+}
+
+*, *::before, *::after {
+  box-sizing: inherit;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: 'Cairo', Tahoma, sans-serif;
+  color: var(--ink);
+  background: var(--bg) fixed;
+  overflow-x: hidden;
+  transition: background .6s ease, color .4s ease;
+}
+
+/* الوضع الكوني لوضع المدار الشمسي */
+body.cosmic-mode {
+  background: radial-gradient(circle at 30% 20%, #1e1b4b 0%, #0f172a 55%, #020617 100%);
+  color: #f8fafc;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 3px solid #818cf8;
+  outline-offset: 2px;
+}
+
+/* تنسيق زر الإجراء الرئيسي */
+.btn {
+  border: 0;
+  border-radius: 18px;
+  color: #fff;
+  font-weight: 900;
+  background: linear-gradient(270deg, #4f46e5, #9333ea, #c026d3);
+  box-shadow: 0 10px 26px rgba(79, 70, 229, .35);
+  transition: transform .2s, box-shadow .2s;
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgba(79, 70, 229, .45);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(.97);
+}
+
+/* طبقة الانتقال الدائرية */
+.ov {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+  opacity: 0;
+  clip-path: circle(0 at var(--x, 50%) var(--y, 50%));
+  background: radial-gradient(circle at var(--x, 50%) var(--y, 50%), #e879f9, #7c3aed 45%, #1e1b4b 100%);
+  transition: clip-path .75s cubic-bezier(.7, 0, .2, 1);
+}
+
+.ov.on {
+  opacity: 1;
+  clip-path: circle(150vmax at var(--x, 50%) var(--y, 50%));
+}
+
+.ov.off {
+  opacity: 0;
+  transition: opacity .5s;
+}
+
+/* قسم الصفحة الرئيسية */
+#landing {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+  text-align: center;
+  background: var(--bg) fixed;
+  overflow-y: auto;
+  overflow-x: hidden;
+  transition: opacity .45s ease, visibility .45s ease;
+}
+
+#landing.hidden-screen {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* الكرات المضيئة الخلفية */
+.orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(40px);
+  opacity: .55;
+  pointer-events: none;
+  animation: fl 8s ease-in-out infinite;
+}
+
+.o1 {
+  width: 240px;
+  height: 240px;
+  background: #818cf8;
+  top: 8%;
+  right: 6%;
+}
+
+.o2 {
+  width: 300px;
+  height: 300px;
+  background: #e879f9;
+  bottom: 6%;
+  left: 2%;
+  animation-delay: -3s;
+}
+
+.o3 {
+  width: 150px;
+  height: 150px;
+  background: #38bdf8;
+  top: 30%;
+  left: 18%;
+  animation-delay: -5s;
+}
+
+@keyframes fl {
+  50% {
+    transform: translateY(-22px) scale(1.07);
+  }
+}
+
+@keyframes sp {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* العنوان المتدرج المتحرك */
+#landing h1 {
+  margin: 0;
+  z-index: 2;
+  font-size: clamp(2.2rem, 7vw, 3.6rem);
+  font-weight: 900;
+  line-height: 1.3;
+  background: linear-gradient(270deg, #4f46e5, #d946ef, #f59e0b, #4f46e5);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: sh 7s linear infinite;
+}
+
+@keyframes sh {
+  to {
+    background-position: -300% 0;
+  }
+}
+
+.lead {
+  z-index: 2;
+  margin: 0;
+  max-width: 480px;
+  color: var(--mut);
+  font-weight: 600;
+  font-size: 1.1rem;
+}
+
+#go {
+  z-index: 2;
+  padding: 16px 42px;
+  font-size: 1.25rem;
+  margin-top: 8px;
+  animation: pg 2.6s ease-in-out infinite;
+}
+
+#go.launching {
+  animation: none;
+  transform: scale(1.06);
+  transition: transform .22s ease;
+}
+
+@keyframes pg {
+  50% {
+    box-shadow: 0 14px 40px rgba(217, 70, 239, .6), 0 0 0 10px rgba(99, 102, 241, .12);
+  }
+}
+
+/* العجلة الاستعراضية والمدارات */
+.hero {
+  position: relative;
+  width: min(300px, 78vw);
+  aspect-ratio: 1;
+  z-index: 2;
+  margin-bottom: 6px;
+}
+
+.rg {
+  position: absolute;
+  border: 1.5px dashed rgba(99, 102, 241, .4);
+  border-radius: 50%;
+  animation: sp 22s linear infinite;
+}
+
+.rg::after {
+  content: '';
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff9, var(--c) 62%);
+  box-shadow: 0 0 16px var(--c);
+}
+
+.rg1 {
+  inset: 0;
+  --c: #ec4899;
+}
+
+.rg2 {
+  inset: 9%;
+  --c: #14b8a6;
+  animation-duration: 15s;
+  animation-direction: reverse;
+}
+
+.hw {
+  position: absolute;
+  inset: 19%;
+  border-radius: 50%;
+  border: 6px solid #fff;
+  background: conic-gradient(#6366f1 0 60deg, #ec4899 0 120deg, #14b8a6 0 180deg, #f59e0b 0 240deg, #8b5cf6 0 300deg, #ef4444 0 360deg);
+  box-shadow: 0 18px 40px rgba(79, 70, 229, .35);
+  animation: hs 6s cubic-bezier(.3, .7, .1, 1) infinite;
+}
+
+@keyframes hs {
+  to {
+    transform: rotate(720deg);
+  }
+}
+
+.hw::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#fff 0 1.2deg, transparent 0 60deg);
+}
+
+.hw::after {
+  content: '';
+  position: absolute;
+  inset: 34%;
+  border-radius: 50%;
+  background: radial-gradient(#fbbf24 0 24%, #fff 26%);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .25);
+}
+
+.hp {
+  position: absolute;
+  top: 10%;
+  left: 50%;
+  margin-left: -12px;
+  z-index: 3;
+  border: 12px solid transparent;
+  border-top: 22px solid #1e293b;
+  border-bottom: 0;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .35));
+}
+
+/* بطاقات الخيارات العائمة */
+.fc {
+  position: absolute;
+  z-index: 1;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: .95rem;
+  white-space: nowrap;
+  background: var(--glass);
+  border: 1px solid var(--gb);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 10px 24px rgba(79, 70, 229, .2);
+  animation: fy 7s ease-in-out infinite;
+}
+
+@keyframes fy {
+  50% {
+    transform: translateY(-14px);
+  }
+}
+
+/* النجوم المتلألئة */
+.sp {
+  position: absolute;
+  z-index: 1;
+  font-style: normal;
+  font-size: 1.3rem;
+  color: #a78bfa;
+  animation: tw 3s ease-in-out infinite;
+}
+
+@keyframes tw {
+  0%, 100% {
+    opacity: .15;
+    transform: scale(.6) rotate(0);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.25) rotate(90deg);
+  }
+}
+
+/* شارات الأوضاع أسفل الزر */
+.mm {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  z-index: 2;
+  margin-top: 6px;
+}
+
+.mm span {
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: .8rem;
+  background: var(--glass);
+  border: 1px solid var(--gb);
+  animation: fy 5s ease-in-out infinite;
+}
+
+.mm span:nth-child(2) {
+  animation-delay: -1.7s;
+}
+
+.mm span:nth-child(3) {
+  animation-delay: -3.4s;
+}
+
+@media (max-width: 700px) {
+  .hm {
+    display: none;
+  }
+  .fc {
+    font-size: .8rem;
+    padding: 6px 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orb, .hw, .rg, .fc, .sp, #go, #landing h1, .mm span {
+    animation: none;
+  }
+}
+
+/* شريط التمرير المخصص لقائمة الخيارات */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: rgba(148, 163, 184, 0.15);
+  border-radius: 10px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 10px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* ارتداد مؤشر العجلة */
+@keyframes pointerTick {
+  0% { transform: translateX(-50%) rotate(0deg); }
+  50% { transform: translateX(-50%) rotate(-18deg); }
+  100% { transform: translateX(-50%) rotate(0deg); }
+}
+.pointer-tick {
+  animation: pointerTick 0.1s ease-out;
+}
+
+/* ظهور نافذة الفائز */
+@keyframes modalPop {
+  0% { opacity: 0; transform: scale(0.85) translateY(20px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+.modal-pop {
+  animation: modalPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+/* بطاقات المسرح ولوحة الخيارات الزجاجية */
+.stage-card {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  transition: all 0.5s ease;
+}
+body.cosmic-mode .stage-card {
+  background: rgba(15, 23, 42, 0.72);
+  border-color: rgba(129, 140, 248, 0.25);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+}
+
+.panel-card {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  transition: all 0.5s ease;
+}
+body.cosmic-mode .panel-card {
+  background: rgba(15, 23, 42, 0.78);
+  border-color: rgba(129, 140, 248, 0.22);
+  color: #f8fafc;
+}
+
+.wheel-shadow {
+  filter: drop-shadow(0 20px 30px rgba(79, 70, 229, 0.18));
+}
+body.cosmic-mode .wheel-shadow {
+  filter: drop-shadow(0 0 40px rgba(99, 102, 241, 0.35));
+}
+
+/* شريط الحظ الأفقي */
+.slot-window {
+  position: relative;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+  mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+}
+.slot-track {
+  display: flex;
+  align-items: center;
+  will-change: transform;
+}
+</style>
+</head>
+<body class="antialiased flex flex-col">
+
+<!-- طبقة الانتقال الدائرية -->
+<div class="ov" id="ov"></div>
+
+<!-- الصفحة الرئيسية -->
+<section id="landing">
+  <div class="orb o1"></div>
+  <div class="orb o2"></div>
+  <div class="orb o3"></div>
+
+  <i class="sp" style="top:9%;left:32%">✦</i>
+  <i class="sp" style="top:18%;right:30%;color:#f472b6;animation-delay:-1s">✦</i>
+  <i class="sp" style="top:46%;left:10%;color:#38bdf8;animation-delay:-2s">✦</i>
+  <i class="sp" style="bottom:30%;right:12%;color:#fbbf24;animation-delay:-.5s">✦</i>
+  <i class="sp" style="bottom:12%;left:34%;animation-delay:-1.5s">✦</i>
+  <i class="sp" style="top:62%;right:26%;color:#34d399;animation-delay:-2.5s">✦</i>
+
+  <span class="fc" style="top:12%;right:7%">✨ الخيار أ</span>
+  <span class="fc" style="top:26%;left:6%;animation-delay:-2s">🎯 الخيار ب</span>
+  <span class="fc hm" style="bottom:24%;right:9%;animation-delay:-4s">💡 الخيار ج</span>
+  <span class="fc hm" style="bottom:14%;left:10%;animation-delay:-1s">⭐ الخيار د</span>
+  <span class="fc hm" style="top:54%;right:3%;animation-delay:-3s">🎲 الخيار هـ</span>
+
+  <div class="hero">
+    <i class="rg rg1"></i>
+    <i class="rg rg2"></i>
+    <i class="hp"></i>
+    <div class="hw"></div>
+  </div>
+
+  <h1>حيّرك الاختيار؟<br>دع العجلة تقرر</h1>
+  <p class="lead">أضف خياراتك واختر طريقة السحب: عجلة كلاسيكية، أو مدار شمسي، أو شريط حظ، وأنهِ حيرتك بضغطة زر.</p>
+  <button class="btn" id="go" type="button">ابدأ الآن</button>
+
+  <div class="mm">
+    <span>🎡 عجلة كلاسيكية</span>
+    <span>🪐 مدار شمسي</span>
+    <span>🎰 شريط حظ</span>
+  </div>
+</section>
+
+<!-- لوحة القصاصات الاحتفالية -->
+<canvas id="confettiCanvas" class="fixed inset-0 pointer-events-none z-50 w-full h-full"></canvas>
+
+<!-- الترويسة العلوية -->
+<header class="w-full max-w-6xl mx-auto px-4 pt-6 pb-2 flex items-center justify-between gap-3">
+  <div class="flex items-center gap-3">
+    <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-indigo-600 to-fuchsia-500 text-white flex items-center justify-center shadow-lg shadow-indigo-500/30">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18m9-9H3m15.364-6.364l-12.728 12.728m0-12.728l12.728 12.728"></path>
+      </svg>
+    </div>
+    <div>
+      <h2 class="text-2xl sm:text-3xl font-black bg-clip-text text-transparent bg-gradient-to-l from-indigo-600 to-fuchsia-500">
+        عجلة الحظ
+      </h2>
+      <p id="headerSubtitle" class="text-xs sm:text-sm text-slate-500 font-semibold transition-colors">اختر طريقة السحب وأنهِ حيرتك بضغطة زر!</p>
+    </div>
+  </div>
+
+  <div class="flex items-center gap-2">
+    <!-- زر العودة إلى الرئيسية -->
+    <button id="goHomeBtn" type="button" class="px-3.5 py-2.5 rounded-2xl bg-white/80 backdrop-blur border border-white/60 shadow-sm hover:shadow-md transition-all text-slate-700 font-bold text-sm active:scale-95">
+      الرئيسية
+    </button>
+
+    <!-- زر تبديل الصوت -->
+    <button id="soundToggleBtn" type="button" title="تشغيل / كتم الصوت" class="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white/80 backdrop-blur border border-white/60 shadow-sm hover:shadow-md transition-all text-slate-700 font-bold text-sm active:scale-95">
+      <svg id="soundOnIcon" class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+      </svg>
+      <svg id="soundOffIcon" class="w-5 h-5 text-slate-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+        <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"></path>
+      </svg>
+      <span id="soundText" class="hidden sm:inline">الصوت مفعل</span>
+    </button>
+  </div>
+</header>
+
+<!-- شريط تبديل أوضاع السحب -->
+<nav class="w-full max-w-6xl mx-auto px-4 mt-4 flex justify-center">
+  <div id="modeSwitcher" class="inline-flex flex-wrap items-center justify-center gap-2 p-1.5 rounded-2xl bg-white/70 backdrop-blur border border-white/80 shadow-md transition-all">
+    <button data-mode="wheel" type="button" class="mode-btn px-4 sm:px-5 py-2.5 rounded-xl font-bold text-sm transition-all flex items-center gap-2 bg-indigo-600 text-white shadow-md shadow-indigo-500/30">
+      <span>🎡</span>
+      <span>العجلة الكلاسيكية</span>
+    </button>
+    <button data-mode="orbit" type="button" class="mode-btn px-4 sm:px-5 py-2.5 rounded-xl font-bold text-sm transition-all flex items-center gap-2 text-slate-600 hover:bg-slate-100">
+      <span>🪐</span>
+      <span>المدار الشمسي</span>
+    </button>
+    <button data-mode="slot" type="button" class="mode-btn px-4 sm:px-5 py-2.5 rounded-xl font-bold text-sm transition-all flex items-center gap-2 text-slate-600 hover:bg-slate-100">
+      <span>🎰</span>
+      <span>شريط الحظ</span>
+    </button>
+  </div>
+</nav>
+
+<!-- المحتوى الرئيسي -->
+<main class="flex-1 w-full max-w-6xl mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+  <!-- قسم المسرح التفاعلي -->
+  <section class="stage-card lg:col-span-7 flex flex-col items-center justify-center rounded-[2rem] p-5 sm:p-8 shadow-xl min-h-[500px] sm:min-h-[540px]">
+
+    <!-- الوضع 1: العجلة الكلاسيكية -->
+    <div id="stage-wheel" class="w-full flex flex-col items-center justify-center">
+      <div class="relative w-full max-w-[420px] aspect-square flex items-center justify-center wheel-shadow select-none">
+        <div id="wheelPointer" class="absolute -top-3 left-1/2 -translate-x-1/2 z-20 origin-top drop-shadow-md">
+          <svg width="46" height="52" viewBox="0 0 46 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M23 50L5 12C2.5 6.8 6.3 1 12.1 1H33.9C39.7 1 43.5 6.8 41 12L23 50Z" fill="#1e293b" stroke="#ffffff" stroke-width="3.5" stroke-linejoin="round"/>
+            <circle cx="23" cy="14" r="5" fill="#fbbf24"/>
+          </svg>
+        </div>
+        <canvas id="wheelCanvas" class="w-full h-full cursor-pointer rounded-full"></canvas>
+        <button id="centerSpinBtn" type="button" aria-label="أدر العجلة" class="absolute w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white shadow-xl border-4 border-slate-100 flex items-center justify-center text-indigo-700 font-black text-sm sm:text-base hover:scale-105 active:scale-95 transition-transform z-10 cursor-pointer">
+          أدر!
+        </button>
+      </div>
+    </div>
+
+    <!-- الوضع 2: المدار الشمسي -->
+    <div id="stage-orbit" class="hidden w-full flex-col items-center justify-center">
+      <div class="relative w-full max-w-[460px] aspect-square flex items-center justify-center select-none rounded-full overflow-hidden shadow-2xl border border-indigo-400/20 bg-slate-950/80">
+        <div class="absolute top-0 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center pointer-events-none">
+          <div class="w-0 h-0 border-l-[14px] border-r-[14px] border-t-[20px] border-l-transparent border-r-transparent border-t-amber-400 drop-shadow-[0_0_12px_rgba(251,191,36,0.9)]"></div>
+          <div class="w-1 h-24 bg-gradient-to-b from-amber-400/70 to-transparent"></div>
+        </div>
+        <canvas id="orbitCanvas" class="w-full h-full cursor-pointer"></canvas>
+      </div>
+    </div>
+
+    <!-- الوضع 3: شريط الحظ -->
+    <div id="stage-slot" class="hidden w-full flex-col items-center justify-center py-10">
+      <div class="w-full max-w-xl relative">
+        <div class="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-1 bg-indigo-600/80 z-20 pointer-events-none shadow-[0_0_15px_rgba(79,70,229,0.7)] rounded-full"></div>
+        <div class="absolute -top-3 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
+          <div class="w-0 h-0 border-l-[12px] border-r-[12px] border-t-[16px] border-l-transparent border-r-transparent border-t-indigo-600 drop-shadow"></div>
+        </div>
+        <div class="absolute -bottom-3 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
+          <div class="w-0 h-0 border-l-[12px] border-r-[12px] border-b-[16px] border-l-transparent border-r-transparent border-b-indigo-600 drop-shadow"></div>
+        </div>
+
+        <div id="slotWindow" dir="ltr" class="slot-window w-full h-44 bg-slate-100/90 border-2 border-indigo-200/80 rounded-3xl shadow-inner flex items-center">
+          <div id="slotTrack" class="slot-track gap-3 px-2 shrink-0" dir="ltr"></div>
+        </div>
+      </div>
+      <p class="mt-6 text-xs sm:text-sm text-slate-500 font-semibold text-center">
+        تتسارع البطاقات ثم تتباطأ لتتوقف على خيارك الفائز عند الخط الأوسط
+      </p>
+    </div>
+
+    <!-- زر التشغيل الرئيسي -->
+    <div class="mt-7 w-full max-w-xs flex flex-col items-center gap-2.5">
+      <button id="spinBtn" type="button" class="w-full py-4 px-8 rounded-2xl bg-gradient-to-l from-indigo-600 via-purple-600 to-fuchsia-600 text-white font-black text-xl shadow-lg shadow-indigo-500/30 hover:shadow-xl hover:shadow-indigo-500/40 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+        <span>أدر الآن!</span>
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+        </svg>
+      </button>
+      <p id="statusHint" class="text-xs text-slate-500 font-medium text-center transition-colors">
+        يمكنك أيضاً النقر على العجلة أو الشمس مباشرة للبدء
+      </p>
+    </div>
+  </section>
+
+  <!-- لوحة إدارة الخيارات -->
+  <section class="panel-card lg:col-span-5 rounded-[2rem] p-5 sm:p-6 shadow-xl flex flex-col max-h-[660px]">
+    <div class="flex items-center justify-between mb-4">
+      <div class="flex items-center gap-2">
+        <h2 id="panelTitle" class="text-xl font-extrabold">الخيارات</h2>
+        <span id="optionsCountBadge" class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold">6</span>
+      </div>
+      <button id="clearAllBtn" type="button" class="text-xs font-bold text-rose-500 hover:text-rose-700 hover:bg-rose-500/10 px-3 py-1.5 rounded-xl transition-colors disabled:opacity-40">
+        حذف الكل
+      </button>
+    </div>
+
+    <form id="addOptionForm" class="flex gap-2 mb-3">
+      <input
+        type="text"
+        id="newOptionInput"
+        placeholder="اكتب خياراً جديداً هنا..."
+        maxlength="40"
+        class="flex-1 px-4 py-3 rounded-2xl bg-slate-50/90 text-slate-800 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all text-sm font-semibold placeholder:text-slate-400"
+        autocomplete="off"
+      >
+      <button
+        type="submit"
+        id="addBtn"
+        class="px-5 py-3 rounded-2xl bg-slate-900 hover:bg-indigo-600 text-white font-bold text-sm transition-colors shadow-sm active:scale-95 shrink-0 flex items-center gap-1 disabled:opacity-40"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+        </svg>
+        <span>إضافة</span>
+      </button>
+    </form>
+
+    <label class="flex items-center justify-between px-3.5 py-2.5 mb-3 rounded-2xl bg-indigo-500/10 border border-indigo-500/15 cursor-pointer select-none">
+      <span class="text-xs font-bold">إزالة الفائز بعد الاختيار</span>
+      <div class="relative inline-flex items-center">
+        <input type="checkbox" id="autoRemoveToggle" class="sr-only peer">
+        <div class="w-10 h-5 bg-slate-300 rounded-full peer peer-checked:bg-indigo-600 transition-colors after:content-[''] after:absolute after:top-0.5 after:right-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:-translate-x-5"></div>
+      </div>
+    </label>
+
+    <div id="inlineAlert" class="hidden mb-3 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold"></div>
+
+    <div id="optionsList" class="flex-1 overflow-y-auto custom-scrollbar space-y-2 pr-1"></div>
+
+    <div class="mt-4 pt-3 border-t border-slate-200/40 flex items-center justify-between text-xs text-slate-400 font-semibold">
+      <span>انقر على أي خيار لتعديله</span>
+      <button id="restoreDefaultsBtn" type="button" class="text-indigo-500 hover:text-indigo-400 hover:underline disabled:opacity-40">
+        خيارات افتراضية
+      </button>
+    </div>
+  </section>
+</main>
+
+<!-- نافذة إعلان الفائز -->
+<div id="winnerModal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+  <div class="modal-pop bg-white text-slate-800 rounded-[2.5rem] max-w-md w-full p-8 text-center shadow-2xl border-4 border-white relative overflow-hidden">
+    <div class="absolute top-0 inset-x-0 h-2.5 bg-gradient-to-l from-indigo-500 via-purple-500 to-fuchsia-500"></div>
+
+    <div class="w-20 h-20 mx-auto mb-4 rounded-3xl bg-amber-100 text-amber-500 flex items-center justify-center shadow-inner">
+      <svg class="w-11 h-11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path>
+      </svg>
+    </div>
+
+    <p class="text-sm font-bold text-slate-400 mb-1">تم الاختيار! النتيجة هي:</p>
+    <h3 id="winnerText" class="text-3xl sm:text-4xl font-black text-slate-800 mb-8 break-words leading-tight">
+      الخيار الأول
+    </h3>
+
+    <div class="flex flex-col sm:flex-row gap-3">
+      <button id="removeWinnerBtn" type="button" class="flex-1 py-3.5 px-5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-sm transition-colors active:scale-95">
+        إزالة هذا الخيار
+      </button>
+      <button id="closeModalBtn" type="button" class="flex-1 py-3.5 px-5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-lg shadow-indigo-500/25 transition-all active:scale-95">
+        إغلاق
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==========================================
+// 1. الحالة والإعدادات العامة
+// ==========================================
+const DEFAULT_OPTIONS = [
+  "الخيار أ",
+  "الخيار ب",
+  "الخيار ج",
+  "الخيار د",
+  "الخيار هـ",
+  "الخيار و"
+];
+
+const SEGMENT_COLORS = [
+  "#6366f1", "#ec4899", "#14b8a6", "#f59e0b", "#8b5cf6",
+  "#ef4444", "#06b6d4", "#10b981", "#f97316", "#3b82f6"
+];
+
+let options = [...DEFAULT_OPTIONS];
+let currentMode = "wheel"; // 'wheel' | 'orbit' | 'slot'
+let soundEnabled = true;
+let isSpinning = false;
+let winningIndex = -1;
+let audioCtx = null;
+
+// حالة العجلة الكلاسيكية
+let currentRotation = 0;
+let angularVelocity = 0;
+let lastSegmentIndex = -1;
+
+// حالة المدار الشمسي
+let orbitAngle = 0;
+let orbitVelocity = 0.008;
+let isOrbitSpinning = false;
+let orbitStars = [];
+let orbitWinnerHighlight = -1;
+
+// حالة شريط الحظ
+const SLOT_CARD_WIDTH = 160;
+const SLOT_CARD_GAP = 12;
+const SLOT_STEP = SLOT_CARD_WIDTH + SLOT_CARD_GAP;
+
+// ==========================================
+// 2. عناصر الواجهة
+// ==========================================
+const landingEl = document.getElementById("landing");
+const goBtn = document.getElementById("go");
+const overlay = document.getElementById("ov");
+const goHomeBtn = document.getElementById("goHomeBtn");
+
+const wheelCanvas = document.getElementById("wheelCanvas");
+const wheelCtx = wheelCanvas.getContext("2d");
+const orbitCanvas = document.getElementById("orbitCanvas");
+const orbitCtx = orbitCanvas.getContext("2d");
+const confettiCanvas = document.getElementById("confettiCanvas");
+const confettiCtx = confettiCanvas.getContext("2d");
+
+const stageWheel = document.getElementById("stage-wheel");
+const stageOrbit = document.getElementById("stage-orbit");
+const stageSlot = document.getElementById("stage-slot");
+const slotWindow = document.getElementById("slotWindow");
+const slotTrack = document.getElementById("slotTrack");
+
+const modeButtons = document.querySelectorAll(".mode-btn");
+const pointerEl = document.getElementById("wheelPointer");
+const spinBtn = document.getElementById("spinBtn");
+const centerSpinBtn = document.getElementById("centerSpinBtn");
+const statusHint = document.getElementById("statusHint");
+const headerSubtitle = document.getElementById("headerSubtitle");
+
+const addOptionForm = document.getElementById("addOptionForm");
+const newOptionInput = document.getElementById("newOptionInput");
+const addBtn = document.getElementById("addBtn");
+const optionsList = document.getElementById("optionsList");
+const optionsCountBadge = document.getElementById("optionsCountBadge");
+const clearAllBtn = document.getElementById("clearAllBtn");
+const restoreDefaultsBtn = document.getElementById("restoreDefaultsBtn");
+const autoRemoveToggle = document.getElementById("autoRemoveToggle");
+const inlineAlert = document.getElementById("inlineAlert");
+
+const soundToggleBtn = document.getElementById("soundToggleBtn");
+const soundOnIcon = document.getElementById("soundOnIcon");
+const soundOffIcon = document.getElementById("soundOffIcon");
+const soundText = document.getElementById("soundText");
+
+const winnerModal = document.getElementById("winnerModal");
+const winnerText = document.getElementById("winnerText");
+const removeWinnerBtn = document.getElementById("removeWinnerBtn");
+const closeModalBtn = document.getElementById("closeModalBtn");
+
+// ==========================================
+// 3. الانتقال الدائري والعودة للرئيسية
+// ==========================================
+(function initLandingTransition() {
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!goBtn || !overlay || !landingEl) return;
+
+  goBtn.addEventListener("click", function (e) {
+    try {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const x = (e.clientX && e.clientX > 0) ? e.clientX : rect.left + rect.width / 2;
+      const y = (e.clientY && e.clientY > 0) ? e.clientY : rect.top + rect.height / 2;
+
+      goBtn.disabled = true;
+      goBtn.classList.add("launching");
+
+      overlay.style.setProperty("--x", x + "px");
+      overlay.style.setProperty("--y", y + "px");
+      overlay.style.transition = "none";
+      overlay.classList.remove("off", "on");
+      void overlay.offsetWidth;
+
+      overlay.style.transition = reducedMotion ? "none" : "clip-path .75s cubic-bezier(.7, 0, .2, 1)";
+      overlay.classList.add("on");
+
+      const revealDelay = reducedMotion ? 40 : 480;
+      const fadeDelay = reducedMotion ? 100 : 720;
+      const cleanupDelay = reducedMotion ? 200 : 1280;
+
+      setTimeout(function () {
+        landingEl.style.transition = "none";
+        landingEl.classList.add("hidden-screen");
+        void landingEl.offsetWidth;
+        landingEl.style.transition = "";
+        resizeAllCanvases();
+        if (currentMode === "slot") buildSlotTape();
+      }, revealDelay);
+
+      setTimeout(function () {
+        overlay.classList.add("off");
+      }, fadeDelay);
+
+      setTimeout(function () {
+        overlay.classList.remove("on", "off");
+        overlay.style.transition = "";
+        goBtn.disabled = false;
+        goBtn.classList.remove("launching");
+      }, cleanupDelay);
+    } catch (err) {
+      landingEl.classList.add("hidden-screen");
+      goBtn.disabled = false;
+      goBtn.classList.remove("launching");
+    }
+  });
+})();
+
+goHomeBtn.addEventListener("click", function () {
+  if (isSpinning) return;
+  overlay.classList.remove("on", "off");
+  landingEl.classList.remove("hidden-screen");
+});
+
+// ==========================================
+// 4. المؤثرات الصوتية عبر Web Audio API
+// ==========================================
+function ensureAudio() {
+  try {
+    if (!audioCtx) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (AudioContext) audioCtx = new AudioContext();
+    }
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  } catch (e) {}
+}
+
+function playTickSound(freq = 520) {
+  if (!soundEnabled || !audioCtx) return;
+  try {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(140, audioCtx.currentTime + 0.04);
+    gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.045);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.05);
+  } catch (e) {}
+}
+
+function playOrbitChime(freq = 330) {
+  if (!soundEnabled || !audioCtx) return;
+  try {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+    gain.gain.linearRampToValueAtTime(0.08, audioCtx.currentTime + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.16);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.18);
+  } catch (e) {}
+}
+
+function playWinSound() {
+  if (!soundEnabled || !audioCtx) return;
+  try {
+    const notes = [523.25, 659.25, 783.99, 1046.50];
+    const now = audioCtx.currentTime;
+    notes.forEach((freq, idx) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now + idx * 0.1);
+      gain.gain.setValueAtTime(0.001, now + idx * 0.1);
+      gain.gain.linearRampToValueAtTime(0.18, now + idx * 0.1 + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 0.45);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now + idx * 0.1);
+      osc.stop(now + idx * 0.1 + 0.5);
+    });
+  } catch (e) {}
+}
+
+// ==========================================
+// 5. المساعدات وإدارة حالة السحب والفائز
+// ==========================================
+function getSegmentColor(idx) {
+  return SEGMENT_COLORS[idx % SEGMENT_COLORS.length];
+}
+
+function showAlert(msg) {
+  inlineAlert.textContent = msg;
+  inlineAlert.classList.remove("hidden");
+  clearTimeout(inlineAlert._timer);
+  inlineAlert._timer = setTimeout(() => inlineAlert.classList.add("hidden"), 3000);
+}
+
+function setSpinningState(active) {
+  isSpinning = active;
+  spinBtn.disabled = active;
+  centerSpinBtn.disabled = active;
+  addBtn.disabled = active;
+  clearAllBtn.disabled = active;
+  restoreDefaultsBtn.disabled = active;
+  goHomeBtn.disabled = active;
+  modeButtons.forEach(b => b.disabled = active);
+}
+
+function handleWinner(index) {
+  setSpinningState(false);
+  if (index < 0 || index >= options.length) return;
+  winningIndex = index;
+  winnerText.textContent = options[index];
+
+  if (autoRemoveToggle.checked) {
+    removeWinnerBtn.classList.add("hidden");
+  } else {
+    removeWinnerBtn.classList.remove("hidden");
+  }
+
+  winnerModal.classList.remove("hidden");
+  winnerModal.classList.add("flex");
+  playWinSound();
+  launchConfetti();
+}
+
+// ==========================================
+// 6. تبديل الأوضاع الثلاثة
+// ==========================================
+function switchMode(mode) {
+  if (isSpinning || currentMode === mode) return;
+  currentMode = mode;
+  orbitWinnerHighlight = -1;
+
+  modeButtons.forEach(btn => {
+    const isActive = btn.dataset.mode === mode;
+    if (isActive) {
+      btn.className = "mode-btn px-4 sm:px-5 py-2.5 rounded-xl font-bold text-sm transition-all flex items-center gap-2 bg-indigo-600 text-white shadow-md shadow-indigo-500/30";
+    } else {
+      btn.className = mode === "orbit"
+        ? "mode-btn px-4 sm:px-5 py-2.5 rounded-xl font-bold text-sm transition-all flex items-center gap-2 text-slate-300 hover:bg-white/10"
+        : "mode-btn px-4 sm:px-5 py-2.5 rounded-xl font-bold text-sm transition-all flex items-center gap-2 text-slate-600 hover:bg-slate-100";
+    }
+  });
+
+  stageWheel.classList.toggle("hidden", mode !== "wheel");
+  stageOrbit.classList.toggle("hidden", mode !== "orbit");
+  stageOrbit.classList.toggle("flex", mode === "orbit");
+  stageSlot.classList.toggle("hidden", mode !== "slot");
+  stageSlot.classList.toggle("flex", mode === "slot");
+
+  const modeSwitcherBox = document.getElementById("modeSwitcher");
+  if (mode === "orbit") {
+    document.body.classList.add("cosmic-mode");
+    modeSwitcherBox.className = "inline-flex flex-wrap items-center justify-center gap-2 p-1.5 rounded-2xl bg-slate-900/80 backdrop-blur border border-indigo-400/25 shadow-lg transition-all";
+    headerSubtitle.className = "text-xs sm:text-sm text-indigo-200/80 font-semibold transition-colors";
+    statusHint.className = "text-xs text-indigo-200/75 font-medium text-center transition-colors";
+    statusHint.textContent = "انقر على الشمس أو الزر لتسريع الكواكب في مدارها";
+  } else {
+    document.body.classList.remove("cosmic-mode");
+    modeSwitcherBox.className = "inline-flex flex-wrap items-center justify-center gap-2 p-1.5 rounded-2xl bg-white/70 backdrop-blur border border-white/80 shadow-md transition-all";
+    headerSubtitle.className = "text-xs sm:text-sm text-slate-500 font-semibold transition-colors";
+    statusHint.className = "text-xs text-slate-500 font-medium text-center transition-colors";
+    statusHint.textContent = mode === "wheel"
+      ? "يمكنك أيضاً النقر على العجلة أو الشمس مباشرة للبدء"
+      : "اضغط على زر التدوير لبدء سباق البطاقات";
+  }
+
+  resizeAllCanvases();
+  if (mode === "slot") buildSlotTape();
+}
+
+modeButtons.forEach(btn => {
+  btn.addEventListener("click", () => switchMode(btn.dataset.mode));
+});
+
+// ==========================================
+// 7. الوضع الأول: العجلة الكلاسيكية
+// ==========================================
+function drawWheel() {
+  const dpr = window.devicePixelRatio || 1;
+  const size = wheelCanvas.width / dpr;
+  if (!size) return;
+  const center = size / 2;
+  const radius = center - 12;
+
+  wheelCtx.clearRect(0, 0, size, size);
+
+  wheelCtx.save();
+  wheelCtx.beginPath();
+  wheelCtx.arc(center, center, radius + 6, 0, Math.PI * 2);
+  wheelCtx.fillStyle = "#ffffff";
+  wheelCtx.fill();
+  wheelCtx.lineWidth = 4;
+  wheelCtx.strokeStyle = "#e2e8f0";
+  wheelCtx.stroke();
+  wheelCtx.restore();
+
+  if (options.length === 0) {
+    wheelCtx.beginPath();
+    wheelCtx.arc(center, center, radius, 0, Math.PI * 2);
+    wheelCtx.fillStyle = "#f1f5f9";
+    wheelCtx.fill();
+    wheelCtx.fillStyle = "#64748b";
+    wheelCtx.font = "bold 18px Cairo, sans-serif";
+    wheelCtx.textAlign = "center";
+    wheelCtx.textBaseline = "middle";
+    wheelCtx.fillText("أضف خيارات للبدء", center, center);
+    return;
+  }
+
+  const sliceAngle = (Math.PI * 2) / options.length;
+  wheelCtx.save();
+  wheelCtx.translate(center, center);
+  wheelCtx.rotate(currentRotation);
+
+  options.forEach((label, i) => {
+    const startAngle = i * sliceAngle;
+    const endAngle = startAngle + sliceAngle;
+
+    wheelCtx.beginPath();
+    wheelCtx.moveTo(0, 0);
+    wheelCtx.arc(0, 0, radius, startAngle, endAngle);
+    wheelCtx.closePath();
+    wheelCtx.fillStyle = getSegmentColor(i);
+    wheelCtx.fill();
+    wheelCtx.lineWidth = 2.5;
+    wheelCtx.strokeStyle = "#ffffff";
+    wheelCtx.stroke();
+
+    wheelCtx.save();
+    wheelCtx.rotate(startAngle + sliceAngle / 2);
+    wheelCtx.textAlign = "right";
+    wheelCtx.textBaseline = "middle";
+    wheelCtx.fillStyle = "#ffffff";
+
+    let fontSize = Math.max(12, Math.min(19, size / 22));
+    if (options.length > 10) fontSize = Math.max(10, fontSize - 3);
+    wheelCtx.font = `800 ${fontSize}px Cairo, sans-serif`;
+    wheelCtx.shadowColor = "rgba(0,0,0,0.22)";
+    wheelCtx.shadowBlur = 4;
+
+    const maxWidth = radius - 60;
+    let text = label;
+    if (wheelCtx.measureText(text).width > maxWidth) {
+      while (text.length > 2 && wheelCtx.measureText(text + "...").width > maxWidth) {
+        text = text.slice(0, -1);
+      }
+      text += "...";
+    }
+    wheelCtx.fillText(text, radius - 22, 0);
+    wheelCtx.restore();
+  });
+
+  wheelCtx.restore();
+}
+
+function getWheelSegmentIndex() {
+  if (options.length === 0) return -1;
+  const sliceAngle = (Math.PI * 2) / options.length;
+  const pointerAngle = (1.5 * Math.PI - (currentRotation % (Math.PI * 2)) + Math.PI * 4) % (Math.PI * 2);
+  return Math.floor(pointerAngle / sliceAngle) % options.length;
+}
+
+function spinWheel() {
+  setSpinningState(true);
+  angularVelocity = 0.34 + Math.random() * 0.24;
+  lastSegmentIndex = getWheelSegmentIndex();
+
+  function animate() {
+    angularVelocity *= 0.985;
+    currentRotation += angularVelocity;
+
+    const currentSeg = getWheelSegmentIndex();
+    if (currentSeg !== lastSegmentIndex) {
+      lastSegmentIndex = currentSeg;
+      playTickSound();
+      pointerEl.classList.remove("pointer-tick");
+      void pointerEl.offsetWidth;
+      pointerEl.classList.add("pointer-tick");
+    }
+
+    drawWheel();
+
+    if (angularVelocity < 0.0025) {
+      angularVelocity = 0;
+      handleWinner(getWheelSegmentIndex());
+      return;
+    }
+    requestAnimationFrame(animate);
+  }
+  requestAnimationFrame(animate);
+}
+
+// ==========================================
+// 8. الوضع الثاني: المدار الشمسي
+// ==========================================
+function initStars() {
+  orbitStars = [];
+  for (let i = 0; i < 65; i++) {
+    orbitStars.push({
+      x: Math.random(),
+      y: Math.random(),
+      r: Math.random() * 1.6 + 0.4,
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.02 + Math.random() * 0.03
+    });
+  }
+}
+
+function getOrbitSegmentIndex() {
+  if (options.length === 0) return -1;
+  const sliceAngle = (Math.PI * 2) / options.length;
+  let bestIdx = 0;
+  let bestDist = Infinity;
+  for (let i = 0; i < options.length; i++) {
+    const a = (orbitAngle + i * sliceAngle) % (Math.PI * 2);
+    const norm = ((a + Math.PI * 2) % (Math.PI * 2));
+    const diff = Math.abs(Math.atan2(Math.sin(norm - 1.5 * Math.PI), Math.cos(norm - 1.5 * Math.PI)));
+    if (diff < bestDist) {
+      bestDist = diff;
+      bestIdx = i;
+    }
+  }
+  return bestIdx;
+}
+
+function spinOrbit() {
+  setSpinningState(true);
+  orbitWinnerHighlight = -1;
+  isOrbitSpinning = true;
+  orbitVelocity = 0.24 + Math.random() * 0.16;
+  lastSegmentIndex = getOrbitSegmentIndex();
+}
+
+function renderOrbitLoop() {
+  const dpr = window.devicePixelRatio || 1;
+  const size = orbitCanvas.width / dpr;
+
+  if (currentMode === "orbit" && size > 0) {
+    const cx = size / 2;
+    const cy = size / 2;
+    const orbitRadius = size * 0.34;
+
+    orbitCtx.clearRect(0, 0, size, size);
+
+    orbitStars.forEach(s => {
+      s.phase += s.speed;
+      const alpha = 0.25 + 0.65 * Math.abs(Math.sin(s.phase));
+      orbitCtx.beginPath();
+      orbitCtx.arc(s.x * size, s.y * size, s.r, 0, Math.PI * 2);
+      orbitCtx.fillStyle = `rgba(226, 232, 240, ${alpha})`;
+      orbitCtx.fill();
+    });
+
+    [0.24, 0.34, 0.43].forEach((ratio, idx) => {
+      orbitCtx.beginPath();
+      orbitCtx.arc(cx, cy, size * ratio, 0, Math.PI * 2);
+      orbitCtx.strokeStyle = idx === 1 ? "rgba(129, 140, 248, 0.35)" : "rgba(148, 163, 184, 0.14)";
+      orbitCtx.lineWidth = idx === 1 ? 1.8 : 1;
+      orbitCtx.setLineDash(idx === 1 ? [6, 6] : []);
+      orbitCtx.stroke();
+      orbitCtx.setLineDash([]);
+    });
+
+    if (isOrbitSpinning) {
+      orbitVelocity *= 0.985;
+      orbitAngle += orbitVelocity;
+      const seg = getOrbitSegmentIndex();
+      if (seg !== lastSegmentIndex) {
+        lastSegmentIndex = seg;
+        playOrbitChime(280 + (seg % 6) * 55);
+      }
+      if (orbitVelocity < 0.0025) {
+        isOrbitSpinning = false;
+        orbitVelocity = 0.004;
+        const winIdx = getOrbitSegmentIndex();
+        orbitWinnerHighlight = winIdx;
+        handleWinner(winIdx);
+      }
+    } else {
+      orbitAngle += orbitVelocity;
+    }
+
+    const sunGrad = orbitCtx.createRadialGradient(cx, cy, 4, cx, cy, 56);
+    sunGrad.addColorStop(0, "#fef08a");
+    sunGrad.addColorStop(0.35, "#fbbf24");
+    sunGrad.addColorStop(0.65, "rgba(249, 115, 22, 0.5)");
+    sunGrad.addColorStop(1, "rgba(249, 115, 22, 0)");
+    orbitCtx.beginPath();
+    orbitCtx.arc(cx, cy, 56, 0, Math.PI * 2);
+    orbitCtx.fillStyle = sunGrad;
+    orbitCtx.fill();
+
+    orbitCtx.beginPath();
+    orbitCtx.arc(cx, cy, 26, 0, Math.PI * 2);
+    orbitCtx.fillStyle = "#fde047";
+    orbitCtx.fill();
+
+    orbitCtx.fillStyle = "#78350f";
+    orbitCtx.font = "900 13px Cairo, sans-serif";
+    orbitCtx.textAlign = "center";
+    orbitCtx.textBaseline = "middle";
+    orbitCtx.fillText(isOrbitSpinning ? "..." : "أدر!", cx, cy + 1);
+
+    if (options.length > 0) {
+      const step = (Math.PI * 2) / options.length;
+      options.forEach((label, i) => {
+        const angle = orbitAngle + i * step;
+        const px = cx + Math.cos(angle) * orbitRadius;
+        const py = cy + Math.sin(angle) * orbitRadius;
+        const color = getSegmentColor(i);
+        const isWinner = (i === orbitWinnerHighlight && !isOrbitSpinning);
+
+        if (isOrbitSpinning && orbitVelocity > 0.025) {
+          const trailLen = Math.min(0.45, orbitVelocity * 1.8);
+          orbitCtx.beginPath();
+          orbitCtx.arc(cx, cy, orbitRadius, angle - trailLen, angle);
+          orbitCtx.strokeStyle = color;
+          orbitCtx.globalAlpha = 0.45;
+          orbitCtx.lineWidth = 8;
+          orbitCtx.lineCap = "round";
+          orbitCtx.stroke();
+          orbitCtx.globalAlpha = 1;
+        }
+
+        if (isWinner) {
+          orbitCtx.beginPath();
+          orbitCtx.arc(px, py, 32, 0, Math.PI * 2);
+          orbitCtx.strokeStyle = "#fbbf24";
+          orbitCtx.lineWidth = 3.5;
+          orbitCtx.stroke();
+        }
+
+        orbitCtx.beginPath();
+        orbitCtx.arc(px, py, isWinner ? 28 : 22, 0, Math.PI * 2);
+        orbitCtx.fillStyle = color;
+        orbitCtx.shadowColor = color;
+        orbitCtx.shadowBlur = isWinner ? 25 : 14;
+        orbitCtx.fill();
+        orbitCtx.shadowBlur = 0;
+
+        orbitCtx.beginPath();
+        orbitCtx.arc(px - 6, py - 6, 6, 0, Math.PI * 2);
+        orbitCtx.fillStyle = "rgba(255,255,255,0.35)";
+        orbitCtx.fill();
+
+        const displayText = label.length > 14 ? label.slice(0, 12) + ".." : label;
+        orbitCtx.font = "700 12px Cairo, sans-serif";
+        const textW = orbitCtx.measureText(displayText).width + 14;
+        const pillX = px - textW / 2;
+        const pillY = py + (isWinner ? 32 : 26);
+
+        orbitCtx.fillStyle = isWinner ? "#fbbf24" : "rgba(15, 23, 42, 0.88)";
+        orbitCtx.beginPath();
+        orbitCtx.roundRect(pillX, pillY, textW, 22, 11);
+        orbitCtx.fill();
+
+        orbitCtx.fillStyle = isWinner ? "#0f172a" : "#f8fafc";
+        orbitCtx.textAlign = "center";
+        orbitCtx.textBaseline = "middle";
+        orbitCtx.fillText(displayText, px, pillY + 11.5);
+      });
+    }
+  }
+
+  requestAnimationFrame(renderOrbitLoop);
+}
+
+// ==========================================
+// 9. الوضع الثالث: شريط الحظ الأفقي
+// ==========================================
+function buildSlotTape() {
+  slotTrack.innerHTML = "";
+  slotTrack.style.transition = "none";
+  slotTrack.style.transform = "translateX(0px)";
+  if (options.length === 0) return;
+
+  const repeats = Math.max(12, Math.ceil(60 / options.length));
+  for (let r = 0; r < repeats; r++) {
+    options.forEach((opt, idx) => {
+      const card = document.createElement("div");
+      card.className = "shrink-0 rounded-2xl p-4 flex flex-col items-center justify-center text-center text-white font-extrabold shadow-md select-none";
+      card.style.width = `${SLOT_CARD_WIDTH}px`;
+      card.style.height = "116px";
+      card.style.backgroundColor = getSegmentColor(idx);
+      card.dataset.idx = idx;
+      card.innerHTML = `<span class="text-sm sm:text-base leading-snug line-clamp-3">${opt}</span>`;
+      slotTrack.appendChild(card);
+    });
+  }
+}
+
+function spinSlot() {
+  setSpinningState(true);
+  buildSlotTape();
+
+  const cards = slotTrack.children;
+  if (cards.length < 20) {
+    setSpinningState(false);
+    return;
+  }
+
+  const winnerIdx = Math.floor(Math.random() * options.length);
+  const minTargetCard = Math.floor(cards.length * 0.72);
+  let targetCardIndex = minTargetCard;
+  while (parseInt(cards[targetCardIndex].dataset.idx, 10) !== winnerIdx) {
+    targetCardIndex++;
+  }
+
+  const windowCenter = slotWindow.clientWidth / 2;
+  const targetOffset = (targetCardIndex * SLOT_STEP) + (SLOT_CARD_WIDTH / 2) - windowCenter + 8;
+
+  const duration = 4200;
+  const startTime = performance.now();
+  let lastPassedIdx = -1;
+
+  function animateSlot(now) {
+    const elapsed = now - startTime;
+    const t = Math.min(1, elapsed / duration);
+    const ease = 1 - Math.pow(1 - t, 4);
+    const currentX = targetOffset * ease;
+
+    slotTrack.style.transform = `translateX(${-currentX}px)`;
+
+    const passedIdx = Math.floor((currentX + windowCenter) / SLOT_STEP);
+    if (passedIdx !== lastPassedIdx) {
+      lastPassedIdx = passedIdx;
+      playTickSound(440);
+    }
+
+    if (t < 1) {
+      requestAnimationFrame(animateSlot);
+    } else {
+      handleWinner(winnerIdx);
+    }
+  }
+
+  requestAnimationFrame(animateSlot);
+}
+
+// ==========================================
+// 10. تشغيل السحب الموحد
+// ==========================================
+function triggerSpin() {
+  ensureAudio();
+  if (isSpinning) return;
+  if (options.length < 2) {
+    showAlert("يرجى إضافة خيارين على الأقل للبدء!");
+    return;
+  }
+
+  if (currentMode === "wheel") spinWheel();
+  else if (currentMode === "orbit") spinOrbit();
+  else if (currentMode === "slot") spinSlot();
+}
+
+// ==========================================
+// 11. القصاصات الاحتفالية
+// ==========================================
+let confettiParticles = [];
+let confettiAnimId = null;
+
+function launchConfetti() {
+  confettiParticles = [];
+  const colors = ["#6366f1", "#ec4899", "#fbbf24", "#10b981", "#3b82f6", "#f43f5e", "#a855f7"];
+  for (let i = 0; i < 130; i++) {
+    confettiParticles.push({
+      x: window.innerWidth / 2,
+      y: window.innerHeight / 2 - 40,
+      vx: (Math.random() - 0.5) * 16,
+      vy: (Math.random() - 0.85) * 16,
+      size: Math.random() * 8 + 4,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      rotation: Math.random() * 360,
+      rotSpeed: (Math.random() - 0.5) * 12,
+      gravity: 0.35,
+      alpha: 1
+    });
+  }
+  if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+  updateConfetti();
+}
+
+function updateConfetti() {
+  confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+  let alive = false;
+  confettiParticles.forEach(p => {
+    p.vy += p.gravity;
+    p.x += p.vx;
+    p.y += p.vy;
+    p.rotation += p.rotSpeed;
+    p.alpha -= 0.008;
+    if (p.alpha > 0 && p.y < confettiCanvas.height + 30) {
+      alive = true;
+      confettiCtx.save();
+      confettiCtx.translate(p.x, p.y);
+      confettiCtx.rotate((p.rotation * Math.PI) / 180);
+      confettiCtx.globalAlpha = Math.max(0, p.alpha);
+      confettiCtx.fillStyle = p.color;
+      confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+      confettiCtx.restore();
+    }
+  });
+  if (alive) confettiAnimId = requestAnimationFrame(updateConfetti);
+  else confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+}
+
+// ==========================================
+// 12. إدارة الخيارات وتغيير الأبعاد
+// ==========================================
+function resizeAllCanvases() {
+  const dpr = window.devicePixelRatio || 1;
+  const wSize = wheelCanvas.parentElement.clientWidth;
+  if (wSize > 0) {
+    wheelCanvas.width = wSize * dpr;
+    wheelCanvas.height = wSize * dpr;
+    wheelCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawWheel();
+  }
+
+  const oSize = orbitCanvas.parentElement.clientWidth;
+  if (oSize > 0) {
+    orbitCanvas.width = oSize * dpr;
+    orbitCanvas.height = oSize * dpr;
+    orbitCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  confettiCanvas.width = window.innerWidth;
+  confettiCanvas.height = window.innerHeight;
+}
+
+function renderOptionsList() {
+  optionsCountBadge.textContent = options.length;
+  optionsList.innerHTML = "";
+
+  if (options.length === 0) {
+    optionsList.innerHTML = `
+      <div class="text-center py-10 px-4 text-slate-400">
+        <p class="font-bold text-sm mb-1">القائمة فارغة</p>
+        <p class="text-xs">أضف خيارين على الأقل للبدء</p>
+      </div>
+    `;
+    drawWheel();
+    if (currentMode === "slot") buildSlotTape();
+    return;
+  }
+
+  options.forEach((opt, idx) => {
+    const row = document.createElement("div");
+    row.className = "group flex items-center gap-2.5 p-2 rounded-2xl bg-slate-50/95 text-slate-800 hover:bg-white border border-slate-200/80 transition-all shadow-sm";
+
+    const colorDot = document.createElement("span");
+    colorDot.className = "w-4 h-4 rounded-full shrink-0 shadow-inner";
+    colorDot.style.backgroundColor = getSegmentColor(idx);
+
+    const input = document.createElement("input");
+    input.type = "text";
+    input.value = opt;
+    input.maxLength = 40;
+    input.className = "flex-1 bg-transparent text-sm font-bold text-slate-700 focus:outline-none focus:text-indigo-700 min-w-0";
+    input.addEventListener("change", (e) => {
+      const newVal = e.target.value.trim();
+      if (newVal) {
+        options[idx] = newVal;
+        drawWheel();
+        if (currentMode === "slot") buildSlotTape();
+      } else {
+        e.target.value = options[idx];
+      }
+    });
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") input.blur();
+    });
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.title = "حذف الخيار";
+    delBtn.className = "p-1.5 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-colors shrink-0";
+    delBtn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>`;
+    delBtn.addEventListener("click", () => {
+      if (isSpinning) return;
+      options.splice(idx, 1);
+      orbitWinnerHighlight = -1;
+      renderOptionsList();
+    });
+
+    row.appendChild(colorDot);
+    row.appendChild(input);
+    row.appendChild(delBtn);
+    optionsList.appendChild(row);
+  });
+
+  drawWheel();
+  if (currentMode === "slot") buildSlotTape();
+}
+
+// ==========================================
+// 13. مستمعو الأحداث
+// ==========================================
+window.addEventListener("resize", resizeAllCanvases);
+spinBtn.addEventListener("click", triggerSpin);
+centerSpinBtn.addEventListener("click", triggerSpin);
+wheelCanvas.addEventListener("click", triggerSpin);
+orbitCanvas.addEventListener("click", triggerSpin);
+
+addOptionForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (isSpinning) return;
+  const val = newOptionInput.value.trim();
+  if (!val) {
+    showAlert("يرجى كتابة نص الخيار أولاً.");
+    return;
+  }
+  options.push(val);
+  newOptionInput.value = "";
+  renderOptionsList();
+  optionsList.scrollTop = optionsList.scrollHeight;
+  newOptionInput.focus();
+});
+
+clearAllBtn.addEventListener("click", () => {
+  if (isSpinning) return;
+  options = [];
+  orbitWinnerHighlight = -1;
+  renderOptionsList();
+});
+
+restoreDefaultsBtn.addEventListener("click", () => {
+  if (isSpinning) return;
+  options = [...DEFAULT_OPTIONS];
+  orbitWinnerHighlight = -1;
+  renderOptionsList();
+});
+
+soundToggleBtn.addEventListener("click", () => {
+  soundEnabled = !soundEnabled;
+  soundOnIcon.classList.toggle("hidden", !soundEnabled);
+  soundOffIcon.classList.toggle("hidden", soundEnabled);
+  soundText.textContent = soundEnabled ? "الصوت مفعل" : "الصوت مكتوم";
+  if (soundEnabled) {
+    ensureAudio();
+    playTickSound();
+  }
+});
+
+function closeWinnerModal() {
+  winnerModal.classList.add("hidden");
+  winnerModal.classList.remove("flex");
+  if (autoRemoveToggle.checked && winningIndex >= 0 && winningIndex < options.length) {
+    options.splice(winningIndex, 1);
+    orbitWinnerHighlight = -1;
+    winningIndex = -1;
+    renderOptionsList();
+  }
+}
+
+closeModalBtn.addEventListener("click", closeWinnerModal);
+
+removeWinnerBtn.addEventListener("click", () => {
+  if (winningIndex >= 0 && winningIndex < options.length) {
+    options.splice(winningIndex, 1);
+    orbitWinnerHighlight = -1;
+    winningIndex = -1;
+    renderOptionsList();
+  }
+  winnerModal.classList.add("hidden");
+  winnerModal.classList.remove("flex");
+});
+
+winnerModal.addEventListener("click", (e) => {
+  if (e.target === winnerModal) closeWinnerModal();
+});
+
+// ==========================================
+// 14. التهيئة الأولية
+// ==========================================
+window.addEventListener("load", () => {
+  initStars();
+  renderOptionsList();
+  resizeAllCanvases();
+  renderOrbitLoop();
+});
+</script>
+</body>
+</html>
